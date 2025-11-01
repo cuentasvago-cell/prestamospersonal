@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control de Préstamo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .resumen {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+        }
+        
+        .card h3 {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        
+        .card .amount {
+            font-size: 32px;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .card.deuda {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            color: white;
+        }
+        
+        .card.deuda h3,
+        .card.deuda .amount {
+            color: white;
+        }
+        
+        .admin-section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .admin-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .password-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .add-payment-form {
+            display: none;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .add-payment-form.active {
+            display: flex;
+        }
+        
+        .historial {
+            margin-top: 30px;
+        }
+        
+        .historial h2 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        
+        .payment-item {
+            background: white;
+            border: 2px solid #e9ecef;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .payment-date {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .payment-amount {
+            font-size: 24px;
+            font-weight: bold;
+            color: #28a745;
+        }
+        
+        .no-payments {
+            text-align: center;
+            color: #999;
+            padding: 40px;
+        }
+        
+        .locked {
+            opacity: 0.5;
+        }
+        
+        .message {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💰 Control de Préstamo</h1>
+            <p>Sistema de seguimiento de pagos</p>
+        </div>
+        
+        <div class="content">
+            <div class="resumen">
+                <div class="card">
+                    <h3>Monto Original</h3>
+                    <div class="amount" id="montoOriginal">$0</div>
+                </div>
+                <div class="card">
+                    <h3>Total Pagado</h3>
+                    <div class="amount" id="totalPagado">$0</div>
+                </div>
+                <div class="card deuda">
+                    <h3>Saldo Pendiente</h3>
+                    <div class="amount" id="saldoPendiente">$0</div>
+                </div>
+            </div>
+            
+            <div class="admin-section">
+                <h2>🔒 Panel de Administrador</h2>
+                <div id="message"></div>
+                <div class="password-container">
+                    <input type="password" id="password" placeholder="Contraseña de administrador">
+                    <button onclick="verificarPassword()">Desbloquear</button>
+                </div>
+                
+                <div id="adminControls" class="locked">
+                    <div style="margin-bottom: 15px;">
+                        <label>Monto del préstamo inicial: $</label>
+                        <input type="number" id="montoInicial" placeholder="Ejemplo: 5000" style="width: 200px;">
+                        <button onclick="establecerMontoInicial()">Establecer</button>
+                    </div>
+                    
+                    <button onclick="toggleAddPayment()">➕ Agregar Pago</button>
+                    
+                    <div class="add-payment-form" id="addPaymentForm">
+                        <input type="number" id="montoPago" placeholder="Monto del pago" step="0.01">
+                        <button onclick="agregarPago()">Guardar Pago</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="historial">
+                <h2>📋 Historial de Pagos</h2>
+                <div id="listaPagos"></div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Configuración de Firebase (DEBES CAMBIAR ESTO CON TU PROYECTO)
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getDatabase, ref, set, get, push, onValue } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
+
+        // Configuración de Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyCl9ZI0A6Zrht7J5PlgCZzBPe7UqxPfPk8",
+            authDomain: "prestamos-al-personal.firebaseapp.com",
+            databaseURL: "https://prestamos-al-personal-default-rtdb.firebaseio.com",
+            projectId: "prestamos-al-personal",
+            storageBucket: "prestamos-al-personal.firebasestorage.app",
+            messagingSenderId: "716450827947",
+            appId: "1:716450827947:web:6ac6bcaffd0cc949ae71ee",
+            measurementId: "G-XRXN4TQ0Q5"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const database = getDatabase(app);
+
+        // Contraseña de administrador
+        const ADMIN_PASSWORD = "RDN1731";
+        
+        let isAdmin = false;
+        let montoOriginal = 0;
+        let pagos = [];
+
+        // Cargar datos al iniciar
+        cargarDatos();
+
+        function cargarDatos() {
+            const prestamoRef = ref(database, 'prestamo');
+            onValue(prestamoRef, (snapshot) => {
+                const data = snapshot.val();
+                if (data) {
+                    montoOriginal = data.montoOriginal || 0;
+                    pagos = data.pagos ? Object.values(data.pagos) : [];
+                    actualizarInterfaz();
+                }
+            });
+        }
+
+        function actualizarInterfaz() {
+            const totalPagado = pagos.reduce((sum, pago) => sum + parseFloat(pago.monto), 0);
+            const saldoPendiente = montoOriginal - totalPagado;
+
+            document.getElementById('montoOriginal').textContent = `$${montoOriginal.toFixed(2)}`;
+            document.getElementById('totalPagado').textContent = `$${totalPagado.toFixed(2)}`;
+            document.getElementById('saldoPendiente').textContent = `$${saldoPendiente.toFixed(2)}`;
+
+            const listaPagos = document.getElementById('listaPagos');
+            if (pagos.length === 0) {
+                listaPagos.innerHTML = '<div class="no-payments">No hay pagos registrados</div>';
+            } else {
+                listaPagos.innerHTML = pagos
+                    .sort((a, b) => new Date(b.fecha) - new Date(a.fecha))
+                    .map(pago => `
+                        <div class="payment-item">
+                            <div>
+                                <div class="payment-date">${new Date(pago.fecha).toLocaleDateString('es-MX', {
+                                    year: 'numeric',
+                                    month: 'long',
+                                    day: 'numeric',
+                                    hour: '2-digit',
+                                    minute: '2-digit'
+                                })}</div>
+                            </div>
+                            <div class="payment-amount">$${parseFloat(pago.monto).toFixed(2)}</div>
+                        </div>
+                    `).join('');
+            }
+        }
+
+        window.verificarPassword = function() {
+            const password = document.getElementById('password').value;
+            if (password === ADMIN_PASSWORD) {
+                isAdmin = true;
+                document.getElementById('adminControls').classList.remove('locked');
+                document.getElementById('password').disabled = true;
+                mostrarMensaje('Acceso concedido', 'success');
+            } else {
+                mostrarMensaje('Contraseña incorrecta', 'error');
+            }
+        };
+
+        window.establecerMontoInicial = async function() {
+            if (!isAdmin) return;
+            
+            const monto = parseFloat(document.getElementById('montoInicial').value);
+            if (isNaN(monto) || monto <= 0) {
+                mostrarMensaje('Ingresa un monto válido', 'error');
+                return;
+            }
+
+            try {
+                await set(ref(database, 'prestamo/montoOriginal'), monto);
+                mostrarMensaje('Monto inicial establecido', 'success');
+                document.getElementById('montoInicial').value = '';
+            } catch (error) {
+                mostrarMensaje('Error al guardar: ' + error.message, 'error');
+            }
+        };
+
+        window.toggleAddPayment = function() {
+            if (!isAdmin) return;
+            document.getElementById('addPaymentForm').classList.toggle('active');
+        };
+
+        window.agregarPago = async function() {
+            if (!isAdmin) return;
+            
+            const monto = parseFloat(document.getElementById('montoPago').value);
+            if (isNaN(monto) || monto <= 0) {
+                mostrarMensaje('Ingresa un monto válido', 'error');
+                return;
+            }
+
+            const pago = {
+                monto: monto,
+                fecha: new Date().toISOString()
+            };
+
+            try {
+                const pagosRef = ref(database, 'prestamo/pagos');
+                await push(pagosRef, pago);
+                mostrarMensaje('Pago registrado exitosamente', 'success');
+                document.getElementById('montoPago').value = '';
+                document.getElementById('addPaymentForm').classList.remove('active');
+            } catch (error) {
+                mostrarMensaje('Error al guardar: ' + error.message, 'error');
+            }
+        };
+
+        function mostrarMensaje(texto, tipo) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.textContent = texto;
+            messageDiv.className = `message ${tipo}`;
+            setTimeout(() => {
+                messageDiv.textContent = '';
+                messageDiv.className = 'message';
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
